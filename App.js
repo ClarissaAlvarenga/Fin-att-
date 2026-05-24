@@ -10,6 +10,8 @@ import DespesasScreen from "./screens/DespesasScreen";
 import InvestimentosScreen from "./screens/InvestimentosScreen";
 import ProScreen from "./screens/ProScreen";
 import MovimentacaoScreen from "./screens/MovimentacaoScreen";
+import AdicionarDespesaScreen from "./screens/AdicionarDespesaScreen";
+import AdicionarInvestimentoScreen from "./screens/AdicionarInvestimentoScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -60,7 +62,16 @@ export default function App() {
           name="Home"
           component={MovimentacaoScreen}
         />
-
+        <Stack.Screen
+        name="adicionarDespesa"
+        component={AdicionarDespesaScreen}
+        options={{ headerShown: false }}
+       />
+        <Stack.Screen
+        name="adicionarInvestimento"
+        component={AdicionarInvestimentoScreen}
+        options={{ headerShown: false }}
+      />
       </Stack.Navigator>
 
     </NavigationContainer>

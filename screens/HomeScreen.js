@@ -31,12 +31,18 @@ export default function HomeScreen({ navigation }) {
         title="Despesas"
         onPress={() => navigation.navigate("Despesas")}
       />
-
+      <Button
+      title="Adicionar Despesa"
+     onPress={() => navigation.navigate("adicionarDespesa")}
+      />
       <Button
         title="Investimentos"
         onPress={() => navigation.navigate("Investimentos")}
       />
-
+      <Button
+      title="Adicionar Investimento"
+      onPress={() => navigation.navigate("adicionarInvestimento")}
+      />
       <Button
         title="Pro"
         onPress={() => navigation.navigate("Pro")}
