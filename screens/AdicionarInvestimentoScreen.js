@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import {
   View,
   Text,
@@ -8,23 +8,84 @@ import {
   ScrollView,
   TextInput,
   ImageBackground,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 
 import Footer from "../components/Footer";
+import { FinanceContext } from "../context/FinanceContext";
 
 export default function AdicionarInvestimentoScreen({ navigation }) {
+  const { investimentos, setInvestimentos } = useContext(FinanceContext);
+
+  const [valor, setValor] = useState("0,00");
+  const [descricao, setDescricao] = useState("");
+  const [data, setData] = useState("");
+  const [corretora, setCorretora] = useState("");
   const [categoriaSelecionada, setCategoriaSelecionada] = useState(null);
   const [tipoSelecionado, setTipoSelecionado] = useState("Entrada");
 
   const categorias = [
     { nome: "Ações", icon: "📈", color: "#FF8C66" },
-    { nome: "Fundos de Investimento", icon: "🕒", color: "#FF1493" },
-    { nome: "Fundo Imobiliário", icon: "🏢", color: "#4A6BFF" },
+    { nome: "Fundos", icon: "🕒", color: "#FF1493" },
+    { nome: "FII", icon: "🏢", color: "#4A6BFF" },
     { nome: "Renda Fixa", icon: "💵", color: "#8A2BE2" },
-    { nome: "Tesouro Direto", icon: "📜", color: "#48D597" },
-    { nome: "Criptomoedas", icon: "₿", color: "#FF5B1A" },
+    { nome: "Tesouro", icon: "📜", color: "#48D597" },
+    { nome: "Crypto", icon: "₿", color: "#FF5B1A" },
     { nome: "Outros", icon: "•••", color: "#8A56FF" },
   ];
+
+  const formatarMoeda = (texto) => {
+    const numeros = texto.replace(/\D/g, "");
+
+    if (!numeros) return "0,00";
+
+    const numero = parseInt(numeros, 10) / 100;
+
+    return numero.toLocaleString("pt-BR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+  };
+
+  const formatarData = (texto) => {
+    const numeros = texto.replace(/\D/g, "");
+
+    if (numeros.length <= 2) return numeros;
+
+    if (numeros.length <= 4) {
+      return `${numeros.slice(0, 2)}/${numeros.slice(2)}`;
+    }
+
+    return `${numeros.slice(0, 2)}/${numeros.slice(2, 4)}/${numeros.slice(4, 8)}`;
+  };
+
+  const salvarInvestimento = () => {
+    if (valor !== "0,00") {
+      const categoria = categorias.find(
+        (item) => item.nome === categoriaSelecionada
+      );
+
+      const novoInvestimento = {
+        icon: categoria?.icon || "📈",
+        title: descricao || categoriaSelecionada || "Investimento",
+        date: data
+          ? data.split("/").reverse().join("-")
+          : new Date().toISOString().split("T")[0],
+        value: `R$ ${valor}`,
+        color: categoria?.color || "#4A6BFF",
+        tipo: tipoSelecionado,
+        corretora,
+      };
+
+      setInvestimentos((prev) => [
+        novoInvestimento,
+        ...prev,
+      ]);
+    }
+
+    navigation.navigate("Home");
+  };
 
   return (
     <View style={styles.container}>
@@ -53,116 +114,131 @@ export default function AdicionarInvestimentoScreen({ navigation }) {
         </View>
       </ImageBackground>
 
-      <ScrollView
-        style={styles.content}
-        showsVerticalScrollIndicator={false}
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <View style={styles.card}>
-          <Text style={styles.label}>Valor</Text>
-          <Text style={styles.valor}>R$ 0,00</Text>
-        </View>
+        <ScrollView
+          style={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.card}>
+            <Text style={styles.label}>Valor</Text>
+            <TextInput
+              value={valor}
+              onChangeText={(text) => setValor(formatarMoeda(text))}
+              keyboardType="numeric"
+              style={styles.inputGrande}
+            />
+          </View>
 
-        <View style={styles.card}>
-          <Text style={styles.label}>Categoria</Text>
+          <View style={styles.card}>
+            <Text style={styles.label}>Categoria</Text>
 
-          <View style={styles.grid}>
-            {categorias.map((item, index) => (
-              <TouchableOpacity
-                key={index}
-                style={[
-                  styles.categoryCard,
-                  categoriaSelecionada === item.nome &&
-                    styles.categorySelected,
-                ]}
-                onPress={() => setCategoriaSelecionada(item.nome)}
-              >
-                <View
+            <View style={styles.grid}>
+              {categorias.map((item, index) => (
+                <TouchableOpacity
+                  key={index}
                   style={[
-                    styles.iconBox,
-                    { backgroundColor: item.color },
+                    styles.categoryCard,
+                    categoriaSelecionada === item.nome &&
+                      styles.categorySelected,
                   ]}
+                  onPress={() => setCategoriaSelecionada(item.nome)}
                 >
-                  <Text style={styles.icon}>{item.icon}</Text>
+                  {categoriaSelecionada === item.nome && (
+                    <View style={styles.checkBadge}>
+                      <Text style={styles.checkText}>✓</Text>
+                    </View>
+                  )}
+
+                  <View
+                    style={[
+                      styles.iconBox,
+                      { backgroundColor: item.color },
+                    ]}
+                  >
+                    <Text style={styles.icon}>{item.icon}</Text>
+                  </View>
+
+                  <Text style={styles.categoryText}>{item.nome}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.label}>Descrição</Text>
+            <TextInput
+              placeholder="Ex: Longo prazo"
+              value={descricao}
+              onChangeText={setDescricao}
+              style={styles.input}
+            />
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.label}>Data</Text>
+            <TextInput
+              placeholder="00/00/0000"
+              value={data}
+              onChangeText={(text) => setData(formatarData(text))}
+              keyboardType="numeric"
+              style={styles.input}
+            />
+          </View>
+
+          <View style={styles.card}>
+            <Text style={styles.label}>Tipo</Text>
+
+            <View style={styles.tipoContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.tipoButton,
+                  tipoSelecionado === "Entrada" && styles.tipoAtivo,
+                ]}
+                onPress={() => setTipoSelecionado("Entrada")}
+              >
+                <Text style={styles.tipoIcon}>⬆</Text>
+                <View>
+                  <Text style={styles.tipoTitulo}>Entrada</Text>
                 </View>
-
-                <Text style={styles.categoryText}>{item.nome}</Text>
               </TouchableOpacity>
-            ))}
+
+              <TouchableOpacity
+                style={[
+                  styles.tipoButton,
+                  tipoSelecionado === "Resgate" && styles.tipoAtivo,
+                ]}
+                onPress={() => setTipoSelecionado("Resgate")}
+              >
+                <Text style={styles.tipoIcon}>⬇</Text>
+                <View>
+                  <Text style={styles.tipoTitulo}>Resgate</Text>
+                </View>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
 
-        <View style={styles.card}>
-          <Text style={styles.label}>Descrição (opcional)</Text>
+          <View style={styles.card}>
+            <Text style={styles.label}>Conta / Corretora</Text>
+            <TextInput
+              placeholder="XP, Rico, Nubank..."
+              value={corretora}
+              onChangeText={setCorretora}
+              style={styles.input}
+            />
+          </View>
 
-          <TextInput
-            placeholder="Ex: Investimento de longo prazo"
-            placeholderTextColor="#B7A8CC"
-            style={styles.input}
-          />
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.label}>Data</Text>
-
-          <TouchableOpacity style={styles.dateInput}>
-            <Text style={styles.calendar}>📅</Text>
-            <Text style={styles.dateText}>24/05/2024</Text>
-            <Text style={styles.arrow}>⌄</Text>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={salvarInvestimento}
+          >
+            <Text style={styles.buttonText}>Salvar</Text>
           </TouchableOpacity>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.label}>Tipo</Text>
-
-          <View style={styles.tipoContainer}>
-            <TouchableOpacity
-              style={[
-                styles.tipoButton,
-                tipoSelecionado === "Entrada" && styles.tipoAtivo,
-              ]}
-              onPress={() => setTipoSelecionado("Entrada")}
-            >
-              <Text style={styles.tipoIcon}>⬆</Text>
-              <View>
-                <Text style={styles.tipoTitulo}>Entrada</Text>
-                <Text style={styles.tipoDesc}>
-                  Adicionar ao total investido
-                </Text>
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              style={[
-                styles.tipoButton,
-                tipoSelecionado === "Resgate" && styles.tipoAtivo,
-              ]}
-              onPress={() => setTipoSelecionado("Resgate")}
-            >
-              <Text style={styles.tipoIcon}>⬇</Text>
-              <View>
-                <Text style={styles.tipoTitulo}>Resgate</Text>
-                <Text style={styles.tipoDesc}>
-                  Retirar do investimento
-                </Text>
-              </View>
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={styles.card}>
-          <Text style={styles.label}>Conta / Corretora (opcional)</Text>
-
-          <TextInput
-            placeholder="Ex: XP, Rico, NuInvest..."
-            placeholderTextColor="#B7A8CC"
-            style={styles.input}
-          />
-        </View>
-
-        <TouchableOpacity style={styles.button}>
-          <Text style={styles.buttonText}>Atualizar investimento</Text>
-        </TouchableOpacity>
-      </ScrollView>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <Footer />
     </View>
@@ -170,10 +246,7 @@ export default function AdicionarInvestimentoScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#F8F2FC",
-  },
+  container: { flex: 1, backgroundColor: "#F8F2FC" },
 
   header: {
     height: 170,
@@ -208,7 +281,6 @@ const styles = StyleSheet.create({
   backText: {
     color: "#FFF",
     fontSize: 40,
-    marginTop: -6,
   },
 
   title: {
@@ -234,7 +306,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 16,
     marginTop: -20,
-    paddingBottom: 120,
+    paddingBottom: 180,
   },
 
   card: {
@@ -247,14 +319,24 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 16,
     fontWeight: "bold",
-    color: "#24132F",
     marginBottom: 12,
+    color: "#24132F",
   },
 
-  valor: {
-    fontSize: 38,
-    fontWeight: "bold",
-    color: "#6E00FF",
+  inputGrande: {
+    height: 60,
+    backgroundColor: "#FAF7FD",
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    fontSize: 22,
+    color: "#24132F",
+  },
+
+  input: {
+    height: 54,
+    backgroundColor: "#FAF7FD",
+    borderRadius: 16,
+    paddingHorizontal: 16,
   },
 
   grid: {
@@ -267,10 +349,34 @@ const styles = StyleSheet.create({
     width: "30%",
     alignItems: "center",
     marginBottom: 18,
+    paddingVertical: 10,
+    borderRadius: 20,
+    position: "relative",
   },
 
   categorySelected: {
+    backgroundColor: "#F3E8FF",
+    borderWidth: 2,
+    borderColor: "#9B35FF",
     transform: [{ scale: 1.05 }],
+  },
+
+  checkBadge: {
+    position: "absolute",
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: "#9B35FF",
+    justifyContent: "center",
+    alignItems: "center",
+    zIndex: 10,
+  },
+
+  checkText: {
+    color: "#FFF",
+    fontWeight: "bold",
   },
 
   iconBox: {
@@ -287,43 +393,9 @@ const styles = StyleSheet.create({
   },
 
   categoryText: {
+    textAlign: "center",
     fontSize: 13,
     color: "#2E184A",
-    textAlign: "center",
-  },
-
-  input: {
-    height: 54,
-    backgroundColor: "#FAF7FD",
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    fontSize: 15,
-    color: "#24132F",
-  },
-
-  dateInput: {
-    height: 58,
-    backgroundColor: "#FAF7FD",
-    borderRadius: 16,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-  },
-
-  calendar: {
-    fontSize: 20,
-  },
-
-  dateText: {
-    flex: 1,
-    marginLeft: 12,
-    fontSize: 16,
-    color: "#24132F",
-  },
-
-  arrow: {
-    fontSize: 22,
-    color: "#8D7BA7",
   },
 
   tipoContainer: {
@@ -355,17 +427,12 @@ const styles = StyleSheet.create({
     color: "#24132F",
   },
 
-  tipoDesc: {
-    fontSize: 13,
-    color: "#7B6F93",
-  },
-
   button: {
     height: 62,
     borderRadius: 20,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 40,
+    marginBottom: 80,
     backgroundColor: "#9B35FF",
   },
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useContext } from "react";
 import {
   View,
   Text,
@@ -9,30 +9,53 @@ import {
   ScrollView,
 } from "react-native";
 import Footer from "../components/Footer";
-
-
 import LoadingScreen from "./LoadingScreen";
+import { FinanceContext } from "../context/FinanceContext";
 
-export default function HomeScreen() {
-
+export default function MovimentacaoScreen() {
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
+  const { salario, despesas } = useContext(FinanceContext);
 
+  useEffect(() => {
     setTimeout(() => {
       setLoading(false);
     }, 1000);
-
   }, []);
 
   if (loading) {
     return <LoadingScreen />;
   }
 
+  const converterValor = (valor) => {
+    if (!valor) return 0;
+
+    return parseFloat(
+      valor
+        .replace("R$", "")
+        .replace(/\./g, "")
+        .replace(",", ".")
+        .trim()
+    );
+  };
+
+  const totalDespesas = despesas.reduce((acc, item) => {
+    return acc + converterValor(item.value);
+  }, 0);
+
+  const totalReceitas = converterValor(`R$ ${salario}`);
+
+  const saldoAtual = totalReceitas - totalDespesas;
+
+  const formatar = (valor) => {
+    return valor.toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+  };
+
   return (
-
     <View style={styles.container}>
-
       <StatusBar
         barStyle="light-content"
         backgroundColor="#B14DFF"
@@ -43,11 +66,8 @@ export default function HomeScreen() {
         style={styles.header}
         imageStyle={styles.headerImage}
       >
-
         <View style={styles.overlay}>
-
           <View style={styles.topBar}>
-
             <Text style={styles.welcome}>
               Olá, bem-vindo!
             </Text>
@@ -55,43 +75,32 @@ export default function HomeScreen() {
             <View style={styles.aiButton}>
               <Text style={styles.aiIcon}>✨</Text>
             </View>
-
           </View>
 
-          {/* CARD SALDO */}
           <View style={styles.balanceCard}>
-
             <Text style={styles.balanceTitle}>
               Saldo atual
             </Text>
 
             <Text style={styles.balanceValue}>
-              R$ 3.500,00
+              {formatar(saldoAtual)}
             </Text>
 
             <Text style={styles.balanceInfo}>
-              📈 +12% Em relação ao mês passado
+              📈 Controle financeiro ativo
             </Text>
-
           </View>
-
         </View>
-
       </ImageBackground>
 
-      {/* CONTEÚDO */}
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           paddingBottom: 140,
         }}
       >
-
-        {/* CARDS */}
         <View style={styles.cardsContainer}>
-
           <View style={[styles.smallCard, styles.greenCard]}>
-
             <View style={styles.cardIconBox}>
               <Text style={styles.cardIcon}>💳</Text>
             </View>
@@ -101,15 +110,13 @@ export default function HomeScreen() {
             </Text>
 
             <Text style={styles.cardValue}>
-              R$ 8.500
+              {formatar(totalReceitas)}
             </Text>
-
           </View>
 
           <View style={[styles.smallCard, styles.pinkCard]}>
-
             <View style={styles.cardIconBox}>
-              <Text style={styles.cardIcon}>💳</Text>
+              <Text style={styles.cardIcon}>💸</Text>
             </View>
 
             <Text style={styles.cardTitle}>
@@ -117,107 +124,88 @@ export default function HomeScreen() {
             </Text>
 
             <Text style={styles.cardValue}>
-              R$ 5.000
+              {formatar(totalDespesas)}
             </Text>
-
           </View>
 
           <View style={[styles.smallCard, styles.purpleCard]}>
-
             <Text style={styles.cardTitle}>
               Saldo atual
             </Text>
 
             <Text style={styles.cardValue}>
-              R$ 3.500
+              {formatar(saldoAtual)}
             </Text>
-
           </View>
 
           <View style={[styles.smallCard, styles.blueCard]}>
-
             <Text style={styles.cardTitle}>
               Investido
             </Text>
 
             <Text style={styles.cardValue}>
-              R$ 15.200
+              R$ 0,00
             </Text>
-
           </View>
-
         </View>
 
-        {/* GRÁFICO */}
         <View style={styles.chartContainer}>
-
           <View style={styles.chart}>
-
             <View style={styles.chartCenter} />
-
           </View>
 
-          {/* LEGENDA */}
           <View style={styles.legendContainer}>
-
             <View style={styles.legendItem}>
-
-              <View style={[styles.legendColor, {
-                backgroundColor: "#16A085",
-              }]} />
-
+              <View
+                style={[
+                  styles.legendColor,
+                  { backgroundColor: "#16A085" },
+                ]}
+              />
               <Text style={styles.legendText}>
                 Receitas
               </Text>
-
             </View>
 
             <View style={styles.legendItem}>
-
-              <View style={[styles.legendColor, {
-                backgroundColor: "#FF00B8",
-              }]} />
-
+              <View
+                style={[
+                  styles.legendColor,
+                  { backgroundColor: "#FF00B8" },
+                ]}
+              />
               <Text style={styles.legendText}>
                 Despesas
               </Text>
-
             </View>
 
             <View style={styles.legendItem}>
-
-              <View style={[styles.legendColor, {
-                backgroundColor: "#7A00FF",
-              }]} />
-
+              <View
+                style={[
+                  styles.legendColor,
+                  { backgroundColor: "#7A00FF" },
+                ]}
+              />
               <Text style={styles.legendText}>
                 Saldo
               </Text>
-
             </View>
-
           </View>
-
         </View>
-
       </ScrollView>
 
-      {/* BOTÃO FLUTUANTE */}
       <TouchableOpacity style={styles.floatingButton}>
-
         <Text style={styles.floatingButtonText}>
           +
         </Text>
-
       </TouchableOpacity>
+
       <Footer />
     </View>
-
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: "#F8F2FC",
@@ -258,16 +246,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255,255,255,0.15)",
     justifyContent: "center",
     alignItems: "center",
-
-    shadowColor: "#FF00E5",
-    shadowOffset: {
-      width: 0,
-      height: 6,
-    },
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-
-    elevation: 8,
   },
 
   aiIcon: {
@@ -304,7 +282,6 @@ const styles = StyleSheet.create({
   cardsContainer: {
     marginTop: -50,
     paddingHorizontal: 20,
-
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
@@ -373,10 +350,8 @@ const styles = StyleSheet.create({
     backgroundColor: "#16A085",
     justifyContent: "center",
     alignItems: "center",
-
     borderTopColor: "#FF00B8",
     borderTopWidth: 70,
-
     borderRightColor: "#7A00FF",
     borderRightWidth: 70,
   },
@@ -416,28 +391,14 @@ const styles = StyleSheet.create({
     position: "absolute",
     right: 25,
     bottom: 40,
-
     width: 90,
     height: 90,
     borderRadius: 45,
-
     backgroundColor: "#A93EFF",
-
     justifyContent: "center",
     alignItems: "center",
-
     borderWidth: 4,
     borderColor: "#E7C7FF",
-
-    shadowColor: "#6F00FF",
-    shadowOffset: {
-      width: 0,
-      height: 8,
-    },
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-
-    elevation: 12,
   },
 
   floatingButtonText: {
@@ -446,5 +407,4 @@ const styles = StyleSheet.create({
     fontWeight: "300",
     marginTop: -4,
   },
-
 });
